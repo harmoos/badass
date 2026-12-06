@@ -129,3 +129,18 @@ systemctl enable lightdm
 # 🇫🇷 Démarre ou relance LightDM maintenant ; l'échec éventuel ne bloque pas le provisionnement.
 # 🇧🇷 Inicia ou reinicia o LightDM agora; uma eventual falha não interrompe a preparação da VM.
 systemctl restart lightdm || true
+
+
+# 🇫🇷 Installe Dynamips pour GNS3.
+# 🇧🇷 Instala o Dynamips para o GNS3.
+sudo apt update
+sudo apt install -y git build-essential cmake libelf-dev libpcap0.8-dev
+
+cd /tmp
+git clone https://github.com/GNS3/dynamips.git
+cd dynamips
+mkdir build
+cd build
+cmake ..
+make -j$(nproc)
+sudo make install
