@@ -7,11 +7,12 @@ RUN apk add --no-cache iproute2 frr frr-openrc
 
 # Enable the routing daemons required by the subject
 COPY daemons.conf /etc/frr/daemons
+COPY --chown=frr:frr --chmod=640 frr.conf /etc/frr/frr.conf
 
 # Script used to start FRRouting when the container starts
 COPY start-router.sh /usr/local/bin/start-router.sh
 RUN chmod +x /usr/local/bin/start-router.sh
-RUN touch /etc/frr/vtysh.conf \&\& chown frr:frr /etc/frr/vtysh.conf
+RUN touch /etc/frr/vtysh.conf && chown frr:frr /etc/frr/vtysh.conf
 
 # No IP address is configured by default.
 # P2/P3 will configure addresses according to their topology.
