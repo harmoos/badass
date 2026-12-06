@@ -31,10 +31,14 @@ Dans la console de `router-vloth-2`, `ping -c 3 10.0.0.1` vérifie le lien entre
 
 ## Observer les paquets
 
-Dans GNS3, fais clic droit sur le câble entre un routeur et le switch, puis **Start capture**. Relance le ping entre les hôtes et applique le filtre `vxlan && icmp` dans Wireshark. Dans une requête émise par `host-vloth-2`, tu dois voir l’IP externe `10.0.0.2 → 10.0.0.1`, le **VNI 10**, et le ping interne `30.1.1.2 → 30.1.1.1`.
+Dans GNS3, fais clic droit sur le câble entre un routeur et le switch, puis **Start capture**. Relance le ping entre les hôtes et applique le filtre `vxlan && icmp` dans Wireshark. Dans une requête émise par `host-vloth-2`, tu dois voir l’IP externe `10.0.0.2 → 10.0.0.1`, le **VNI 10**, et le ping interne `30.1.1.2 → 30.1.1.1`. Tu peux aussi ouvrir [la capture statique](vxlan-statique.pcapng) directement.
 
-## Étape suivante — multicast
+## Passer au multicast
 
-Le statique a été validé dans la VM. Pour le multicast, garde le même bridge, le même VNI et les mêmes IP. Sur les deux routeurs, le groupe `239.1.1.1` prend la place de l’adresse `remote`. Le [guide de correction](correction.md#4-passer-au-multicast) donne les commandes de cette étape, qui reste à tester.
+Les scripts de [`multicast/`](multicast/) remplacent les tunnels des deux routeurs après la configuration statique. Ils gardent le bridge `br0`, le VNI 10 et les mêmes IP. Le groupe `239.1.1.1` prend la place de l’adresse `remote`.
 
-Le ZIP final de la P2 réunira le projet GNS3, les deux images Docker et les configurations statique et multicast.
+Les pings ont été validés dans les deux sens en statique et en multicast. Dans [la capture multicast](vxlan-multicast.pcapng), filtre avec `vxlan && arp && ip.dst == 239.1.1.1` pour voir une requête ARP envoyée au groupe. Une fois les adresses MAC apprises, les pings peuvent être transmis directement entre les routeurs.
+
+## Rendu
+
+Le fichier [`p2-vloth.zip`](p2-vloth.zip) contient le projet GNS3, les deux images Docker, les scripts des deux modes, les captures et le guide de correction.
