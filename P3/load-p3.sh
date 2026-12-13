@@ -1,61 +1,55 @@
 #!/bin/sh
-set -e
+set -eu
 
-PROJECT="a20c6fb5-6193-4fcf-9424-b710102144fe"
+if [ "$#" -ne 2 ]; then
+    printf 'Usage : sh %s IDENTIFIANT_GNS3 routers|hosts\n' "$0" >&2
+    exit 2
+fi
 
-# Routeurs : loopbacks + FRR
-for n in 1 2 3 4; do
-    C="GNS3.msall-$n.$PROJECT"
-    docker cp "/vagrant/P3/configs/msall-$n/frr.conf" "$C:/etc/frr/frr.conf"
-    docker exec "$C" sh -c "touch /etc/frr/vtysh.conf && chown frr:frr /etc/frr/vtysh.conf"
-    docker exec "$C" ip addr replace "1.1.1.$n/32" dev lo
-    docker exec "$C" sh -c '
-        pkill -9 watchfrr 2>/dev/null || true
-        pkill -9 zebra 2>/dev/null || true
-        pkill -9 bgpd 2>/dev/null || true
-        pkill -9 ospfd 2>/dev/null || true
-        pkill -9 isisd 2>/dev/null || true
-        pkill -9 staticd 2>/dev/null || true
-        rm -f /run/frr/*.pid
-        /usr/lib/frr/frrinit.sh start
-    '
-    docker exec "$C" vtysh -f /etc/frr/frr.conf
-done
+base_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+project_id=$1
+phase=$2
 
-# VXLAN msall-2
-C="GNS3.msall-2.$PROJECT"
-docker exec "$C" sh -c '
-ip link set eth1 up
-ip link show br0 >/dev/null 2>&1 || ip link add br0 type bridge
-ip link set br0 up
-ip link show vxlan10 >/dev/null 2>&1 || ip link add vxlan10 type vxlan id 10 local 1.1.1.2 dstport 4789 nolearning
-ip link set vxlan10 up
-ip link set eth1 master br0
-ip link set vxlan10 master br0
-'
+case "$phase" in
+    routers)
+        docker exec -i "GNS3.router-reflector-vloth-1.$project_id" /bin/sh -s rr < "$base_dir/network-router.sh"
+        for number in 1 2 3; do
+            docker exec -i "GNS3.router-vloth-$number.$project_id" /bin/sh -s "$number" < "$base_dir/network-router.sh"
+        done
 
-# VXLAN msall-3 et msall-4
-for n in 3 4; do
-    C="GNS3.msall-$n.$PROJECT"
-    docker exec "$C" sh -c "
-    ip link set eth0 up
-    ip link show br0 >/dev/null 2>&1 || ip link add br0 type bridge
-    ip link set br0 up
-    ip link show vxlan10 >/dev/null 2>&1 || ip link add vxlan10 type vxlan id 10 local 1.1.1.$n dstport 4789 nolearning
-    ip link set vxlan10 up
-    ip link set eth0 master br0
-    ip link set vxlan10 master br0
-    "
-done
-
-# Hosts
-for n in 1 2 3; do
-    C="GNS3.host-msall-$n.$PROJECT"
-    docker exec "$C" ip addr replace "30.1.1.$n/24" dev eth0
-done
-
-echo "P3 configuration restored."
-
-echo "Waiting for EVPN convergence..."
-sleep 15
-echo "P3 ready."
+        # Applique les réglages aux démons actifs et les sauvegarde pour le prochain démarrage.
+        for node in router-reflector-vloth-1 router-vloth-1 router-vloth-2 router-vloth-3; do
+            printf 'Configuration FRRouting de %s\n' "$node"
+            docker exec -i "GNS3.$node.$project_id" /bin/sh -eu -c '
+                temporary=$(mktemp /etc/frr/frr.conf.XXXXXX)
+                trap '\''rm -f -- "$temporary"'\'' EXIT
+                cat > "$temporary"
+                chown frr:frr "$temporary"
+                chmod 640 "$temporary"
+                vtysh -C -f "$temporary"
+                current=$(vtysh -c "show running-config")
+                asn=$(printf "%s\n" "$current" | sed -n "s/^router bgp \([0-9][0-9]*\)$/\1/p")
+                if [ -n "$asn" ]; then
+                    vtysh -c "configure terminal" -c "no router bgp $asn"
+                fi
+                if printf "%s\n" "$current" | grep -qx "router ospf"; then
+                    vtysh -c "configure terminal" -c "no router ospf"
+                fi
+                vtysh -f "$temporary"
+                mv -f "$temporary" /etc/frr/frr.conf
+            ' < "$base_dir/configs/$node/frr.conf"
+        done
+        ;;
+    hosts)
+        # Attribue les IPv4 après la démonstration EVPN des MAC seules.
+        for number in 1 2 3; do
+            node="GNS3.host-vloth-$number.$project_id"
+            docker exec "$node" /sbin/ip link set dev eth0 up
+            docker exec "$node" /sbin/ip addr replace "192.168.10.$number/24" dev eth0
+        done
+        ;;
+    *)
+        printf 'Phase inconnue : %s. Utilise routers ou hosts.\n' "$phase" >&2
+        exit 2
+        ;;
+esac
