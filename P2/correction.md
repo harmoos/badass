@@ -7,15 +7,11 @@ Ce guide permet de vérifier le VXLAN statique puis le VXLAN multicast dans une 
 Dans le **terminal de la VM**, place-toi dans le dossier qui contient `p2-vloth.zip`. Extrais le ZIP et charge les deux images Docker :
 
 ```bash
-python3 -m zipfile -t p2-vloth.zip
-repertoire=$(mktemp -d)
-python3 -m zipfile -e p2-vloth.zip "$repertoire"
-cd "$repertoire"
+unzip p2-vloth.zip
 docker load -i p2-vloth-images.tar
-realpath p2-vloth.gns3project
 ```
 
-Docker doit afficher `host_vloth:latest` et `router_vloth:latest`. Dans GNS3, utilise **File → Import portable project**, ouvre le fichier indiqué par `realpath` et nomme le projet `p2-correction`. Démarre les deux hôtes et les deux routeurs.
+Docker doit afficher `host_vloth:latest` et `router_vloth:latest`. Dans GNS3, utilise **File → Import portable project**, ouvre le fichier indiqué.
 
 ## 2. Appliquer la configuration statique
 
