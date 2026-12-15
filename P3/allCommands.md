@@ -19,7 +19,7 @@ R2          1.1.1.3/32
 R3          1.1.1.4/32
 
 
-RR setting IPs:
+-- RR setting IPs:
 
 ip addr add 10.0.1.1/30 dev eth0
 ip addr add 10.0.2.1/30 dev eth1
@@ -31,11 +31,11 @@ ip link set eth0 up
 ip link set eth2 up
 ip link set lo up
 
-Then we'll set R1 R2 R3 IPs and interfaces up
+-- Then we'll set R1 R2 R3 IPs and interfaces up
 
 
 
-In RR we'll configure OSPF:
+-- In RR we'll configure OSPF:
 
 vtysh
 
@@ -52,7 +52,7 @@ end
 write memory
 
 
-And for each router R1 R2 R3:
+-- And for each router R1 R2 R3:
 
 vtysh
 
@@ -67,12 +67,12 @@ end
 write memory
 
 
-Verify that all the router can see each others (RR can see all three and each R1 R2 R3 can see RR) with:
+-- Verify that all the router can see each others (RR can see all three and each R1 R2 R3 can see RR) with:
 
 show ip ospf neighbor
 
 
-Creating vxlan10 and br0 for all R1 R2 R3:
+-- Creating vxlan10 and br0 for all R1 R2 R3:
 
 ip link add br0 type bridge
 
@@ -89,9 +89,9 @@ ip link set br0 up
 ip link set eth1 up
 ip link set vxlan10 up
 
-And "bridge link" for checking if everything is ok
+-- And "bridge link" for checking if everything is ok
 
-BGP EVPN config for RR:
+-- BGP EVPN config for RR:
 
 vtysh
 
@@ -125,7 +125,7 @@ end
 write memory
 
 
-And all others R1 R2 R3:
+-- And all others R1 R2 R3:
 
 vtysh 
 
@@ -146,17 +146,17 @@ router bgp 65001
 end
 write memory
 
-For checking:
+-- For checking:
 
 show bgp l2vpn evpn summary
 show evpn vni
 show bgp l2vpn evpn route
 
-After that:
+-- After that:
 
 bridge link set dev vxlan10 learning off
 
-We can set the hosts:
+-- We can set the hosts:
 
 Connexion       Interface      Adresse IP
 
@@ -164,7 +164,7 @@ H1              eth0            30.1.1.1/24
 H2              eth0            30.1.1.2/24
 H3              eth0            30.1.1.3/24
 
-Ping and for check:
+-- Ping and for check:
 
 bridge fdb show br br0
 vtysh -c "show bgp l2vpn evpn route"
